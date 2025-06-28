@@ -115,7 +115,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: coverallsapp/github-action@v2
         with:
-          file: build/logs/clover.xml
+          file: build/coverage/clover.xml
           format: clover
 
   unit-tests:
