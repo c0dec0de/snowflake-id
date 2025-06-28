@@ -23,7 +23,8 @@
         "predis/predis": "dev-main",
         "mockery/mockery": "2.0.x-dev",
         "php-mock/php-mock-phpunit": "dev-master",
-        "phpbench/phpbench": "84.x-dev"
+        "phpbench/phpbench": "84.x-dev",
+        "ext-redis": "*"
     },
     "autoload": {
         "psr-4": {
