@@ -97,7 +97,7 @@ To reliably generate collision-free Snowflake IDs across multiple processes, mac
 - 🛡️ **Use `RedisStore`** as the `store` argument to ensure safe operation in concurrent and multi-process environments (e.g., high request volume, parallel workers).
 - ⏱️ **Synchronize system clocks via NTP (Network Time Protocol)** on all machines to avoid clock drift, which can cause inconsistencies or ID collisions.
 
-✅ With this setup, your Snowflake ID generation is fully production-ready — scalable, reliable, and globally unique by design.
+✅ With this setup, your Snowflake ID generation is fully production-ready — scalable, reliable, and globally unique.
 ### Setup Steps
 
 1. Configure your `workerId` and `datacenterId`. For example, assign a unique `workerId` to each machine within the same `datacenterId`.
