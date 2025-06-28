@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="1"
+    resolveFromConfigFile="true"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+    findUnusedBaselineEntry="true"
+    findUnusedCode="true"
+    cacheDirectory="./build/cache/psalm"
+    ensureOverrideAttribute="false"
+>
+    <projectFiles>
+        <directory name="src" />
+        <ignoreFiles>
+            <directory name="vendor" />
+            <file name="src/Structure/StructureInterface.php" />
+        </ignoreFiles>
+    </projectFiles>
+
+    <issueHandlers>
+        <PossiblyUnusedProperty>
+            <errorLevel type="suppress">
+                <file name="src/Structure/StdStructure.php"/>
+            </errorLevel>
+        </PossiblyUnusedProperty>
+        <PossiblyUnusedMethod>
+            <errorLevel type="suppress">
+                <file name="src/Snowflake.php"/>
+                <file name="src/Sequence/Store/RedisStore.php"/>
+            </errorLevel>
+        </PossiblyUnusedMethod>
+        <NoInterfaceProperties>
+            <errorLevel type="suppress">
+                <file name="src/Snowflake.php"/>
+                <file name="src/Helper.php"/>
+            </errorLevel>
+        </NoInterfaceProperties>
+        <UnusedClass>
+            <errorLevel type="suppress">
+                <file name="src/Sequence/PidBasedRandomSequenceGenerator.php"/>
+                <file name="src/Helper.php"/>
+            </errorLevel>
+        </UnusedClass>
+        <InvalidOperand>
+            <errorLevel type="suppress">
+                <file name="src/Clock.php"/>
+            </errorLevel>
+        </InvalidOperand>
+        <InvalidArgument>
+            <errorLevel type="suppress">
+                <file name="src/Sequence/Store/Redis/RedisAdapter.php"/>
+            </errorLevel>
+        </InvalidArgument>
+        <InvalidNamedArgument>
+            <errorLevel type="suppress">
+                <file name="src/Sequence/Store/Redis/RedisAdapter.php"/>
+            </errorLevel>
+        </InvalidNamedArgument>
+        <PossiblyUnusedReturnValue>
+            <errorLevel type="suppress">
+                <file name="src/Sequence/Store/Redis/RedisConnectionAdapterInterface.php"/>
+            </errorLevel>
+        </PossiblyUnusedReturnValue>
+    </issueHandlers>
+</psalm>
