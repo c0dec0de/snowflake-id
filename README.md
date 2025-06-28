@@ -9,7 +9,7 @@
 The recommended way to install the package is via [Composer](https://getcomposer.org):
 
 ```bash
-composer require c0dec0de/snowflake
+composer require c0dec0de/snowflake-id
 ```
 
 ## ❄️ What is a Snowflake ID?
