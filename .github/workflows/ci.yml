@@ -115,8 +115,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: coverallsapp/github-action@v2
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-clover: build/logs/clover.xml
+          file: build/logs/clover.xml
+          format: clover
 
   unit-tests:
     name: "Unit Tests"
