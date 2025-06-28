@@ -4,6 +4,15 @@
     <strong>A PHP library for generating Snowflake IDs</strong>
 </p>
 
+[![GitHub release](https://img.shields.io/github/v/release/c0dec0de/snowflake-id)](https://github.com/c0dec0de/snowflake-id/releases)
+![PHP](https://img.shields.io/badge/PHP-^8.4-blue)
+[![Build](https://github.com/c0dec0de/snowflake-id/actions/workflows/ci.yml/badge.svg)](https://github.com/c0dec0de/snowflake-id/actions)
+![Tested With PHPUnit](https://img.shields.io/badge/Tested_with-PHPUnit-blue)
+[![Coverage Status](https://coveralls.io/repos/github/c0dec0de/snowflake-id/badge.svg?branch=0.x)](https://coveralls.io/github/c0dec0de/snowflake-id?branch=0.x)
+![PHPStan](https://img.shields.io/badge/PHPStan-Level%209-brightgreen?logo=php)
+![Psalm Level 1](https://img.shields.io/badge/Psalm-Level%201-blueviolet?logo=php)
+![License](https://img.shields.io/github/license/c0dec0de/snowflake-id)
+
 ### 📦 Installation
 
 The recommended way to install the package is via [Composer](https://getcomposer.org):
@@ -21,7 +30,7 @@ Each Snowflake originally consists of:
 - **41 bits** for a timestamp (in milliseconds since a custom epoch)
 - **10 bits** for a machine ID
 - **12 bits** for a sequence number (allowing multiple IDs per millisecond)
-This structure ensures that IDs are **unique**, **time-sortable**, and can be generated at high throughput across distributed nodes.
+  This structure ensures that IDs are **unique**, **time-sortable**, and can be generated at high throughput across distributed nodes.
 
 This library follows the original Snowflake structure closely but splits the 10 bits originally allocated for the machine ID into two parts, using the following layout:
 
@@ -39,7 +48,7 @@ This split provides finer control over deployment in multi-datacenter environmen
 - 64-bit integer output: smaller index, faster joins compared to 128-bit alternatives such a UUIDs or ULIDs
 
 
-# **Usage** 
+# **Usage**
 
 ## 🧙 Let's play with Snowflakes
 
@@ -170,11 +179,11 @@ Both `InMemoryStore` and `RedisStore` implements the `StoreInterface`. You can c
 The library comes with a standard Snowflake structure implementation:
 
 - **`StdStructure`** – Twitter-like Snowflake layout:
-    - 41 bits for timestamp
-    - 5 bits for datacenter ID
-    - 5 bits for worker ID
-    - 12 bits for sequence
-    - Custom epoch: **2024-01-01 00:00:00**
+  - 41 bits for timestamp
+  - 5 bits for datacenter ID
+  - 5 bits for worker ID
+  - 12 bits for sequence
+  - Custom epoch: **2024-01-01 00:00:00**
 
 `StdStructure` implements the `StructureInterface`. You can create your own custom structure by implementing this interface.
 
