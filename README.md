@@ -1,4 +1,4 @@
-<h1 align="center">c0dec0de/snowflake</h1>
+<h1 align="center">c0dec0de/snowflake-id</h1>
 
 <p align="center">
     <strong>A PHP library for generating Snowflake IDs</strong>
