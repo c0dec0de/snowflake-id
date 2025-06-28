@@ -32,20 +32,6 @@ This library follows the original Snowflake structure closely but splits the 10 
 
 This split provides finer control over deployment in multi-datacenter environments.
 
-
-## Comparison of Primary Key Strategies 🔑
-
-| Feature               | Snowflakes ❄️                | UUIDs 🆔                      | Auto Increment IDs 🔢        | ULIDs 🔡                      |
-|-----------------------|------------------------------|------------------------------|-----------------------------|------------------------------|
-| **Uniqueness**        | 🌍 Globally unique            | 🌍 Globally unique            | ✔️ Unique per table          | 🌍 Globally unique            |
-| **Sortability**       | ✅ Yes (time-ordered)         | ❌ No (random order)          | ✅ Yes (insertion order)     | ✅ Yes (time-ordered)         |
-| **Size**              | 64 bits (8 bytes)             | 128 bits (16 bytes)           | 4 or 8 bytes (int)          | 128 bits (16 bytes)           |
-| **Readability**       | 🔢 Numeric, sortable          | 😕 Hard to read               | 👍 Simple numeric sequence   | 🙂 More readable than UUID    |
-| **Generation**        | 🤝 Client or server-generated | 🧩 Random or time-based       | 🗄️ Database-generated        | 🤝 Client or server-generated |
-| **Performance Impact**| 🚀 Small index, fast joins    | 🐢 Larger indexes, slower     | 🚀 Small indexes, fast joins | 🐇 Moderate index size        |
-| **Collision Risk**    | 🔒 Extremely low              | 🔒 Extremely low              | ❌ None (auto increment)      | 🔒 Extremely low              |
-| **Use Case**          | 🌐 Distributed, high throughput | 🌐 Distributed systems       | 🏢 Centralized DBs           | 🌐 Distributed, sortable IDs  |
-
 ## Benefits of Snowflakes
 
 - Distributed-safe 64bit unique human-readable ID generation
