@@ -32,14 +32,11 @@ final class RedisAdapter implements RedisConnectionAdapterInterface
 
     public function set(int $key, int $value): bool
     {
-        /** @var bool $isSet */
-        $isSet = $this->client->set(
+        return $this->client->set(
             key: (string) $key,
             value: $value,
             options: ['ex' => RedisStore::KEY_TTL],
         );
-
-        return $isSet;
     }
 
     public function get(int $key): int
