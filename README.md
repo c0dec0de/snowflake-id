@@ -93,7 +93,7 @@ By default, if you omit these arguments:
 To reliably generate collision-free Snowflake IDs across multiple processes, machines, and datacenters, follow these production-grade recommendations:
 
 - 🔧 **Assign a unique `datacenterId`** to each datacenter.
-- 🧩 **Assign a unique `workerId`** (or `machineId`) to each machine within the same datacenter.
+- 🧩 **Assign a unique `workerId`** to each machine within the same datacenter.
 - 🛡️ **Use `RedisStore`** as the `store` argument to ensure safe operation in concurrent and multi-process environments (e.g., high request volume, parallel workers).
 - ⏱️ **Synchronize system clocks via NTP (Network Time Protocol)** on all machines to avoid clock drift, which can cause inconsistencies or ID collisions.
 
