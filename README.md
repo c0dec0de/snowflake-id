@@ -88,7 +88,7 @@ By default, if you omit these arguments:
 
 ✅ **Tip:** Calling these methods without arguments is perfectly fine for prototyping, testing, or learning the API — just avoid it in real-world deployments where uniqueness and reliability are critical.
 
-## ✅ Generating Globally Unique Snowflake IDs in Production Environments
+## ✅ Generating Globally Unique Snowflake IDs in Production
 
 To reliably generate collision-free Snowflake IDs across multiple processes, machines, and datacenters, follow these production-grade recommendations:
 
