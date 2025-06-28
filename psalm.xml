@@ -47,16 +47,6 @@
                 <file name="src/Clock.php"/>
             </errorLevel>
         </InvalidOperand>
-        <InvalidArgument>
-            <errorLevel type="suppress">
-                <file name="src/Sequence/Store/Redis/RedisAdapter.php"/>
-            </errorLevel>
-        </InvalidArgument>
-        <InvalidNamedArgument>
-            <errorLevel type="suppress">
-                <file name="src/Sequence/Store/Redis/RedisAdapter.php"/>
-            </errorLevel>
-        </InvalidNamedArgument>
         <PossiblyUnusedReturnValue>
             <errorLevel type="suppress">
                 <file name="src/Sequence/Store/Redis/RedisConnectionAdapterInterface.php"/>
