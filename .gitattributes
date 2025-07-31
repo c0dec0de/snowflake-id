@@ -20,5 +20,4 @@
 /.php-cs-fixer.dist.php     export-ignore
 /check-requirements.php     export-ignore
 /LICENSE                    export-ignore
-/README.md                  export-ignore
 /rector.php                 export-ignore
