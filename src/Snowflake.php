@@ -57,14 +57,14 @@ final readonly class Snowflake
         $maxDatacenter = -1 ^ (-1 << $structure->datacenterBits);
         $maxWorkerId = -1 ^ (-1 << $structure->workerIdBits);
 
-        if ($datacenterId !== null && $datacenterId > $maxDatacenter) {
+        if ($datacenterId !== null && ($datacenterId < 0 || $datacenterId > $maxDatacenter)) {
             throw new DatacenterIdOverflowException(
                 maxDatacenterId: $maxDatacenter,
                 actualDatacenterId: $datacenterId,
             );
         }
 
-        if ($workerId !== null && $workerId > $maxWorkerId) {
+        if ($workerId !== null && ($workerId < 0 || $workerId > $maxWorkerId)) {
             throw new WorkerIdOverflowException(
                 maxWorkerId: $maxWorkerId,
                 actualWorkerId: $workerId,

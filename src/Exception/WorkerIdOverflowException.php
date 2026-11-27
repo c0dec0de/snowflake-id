@@ -11,7 +11,9 @@ final class WorkerIdOverflowException extends InvalidArgumentException
     public function __construct(int $maxWorkerId, int $actualWorkerId)
     {
         parent::__construct(
-            \sprintf('Worker ID %d must not exceed %d', $actualWorkerId, $maxWorkerId),
+            $actualWorkerId < 0
+                ? \sprintf('Worker ID %d must be non-negative', $actualWorkerId)
+                : \sprintf('Worker ID %d must not exceed %d', $actualWorkerId, $maxWorkerId),
         );
     }
 }

@@ -167,6 +167,22 @@ class SnowflakeTest extends TestCase
         );
     }
 
+    public function testNegativeDatacenterIdIsRejected(): void
+    {
+        $this->expectException(DatacenterIdOverflowException::class);
+        $this->expectExceptionMessage('Datacenter ID -1 must be non-negative');
+
+        Snowflake::string(datacenterId: -1);
+    }
+
+    public function testNegativeWorkerIdIsRejected(): void
+    {
+        $this->expectException(WorkerIdOverflowException::class);
+        $this->expectExceptionMessage('Worker ID -1 must be non-negative');
+
+        Snowflake::int(workerId: -1);
+    }
+
     public function testThrowsMissingNodeConfigurationException(): void
     {
         $structure = new StdStructure();
