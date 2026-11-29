@@ -1,12 +1,17 @@
 {
     "name": "c0dec0de/snowflake-id",
-    "description": "A PHP library for generating Snowflake IDs",
-    "type": "library",
-    "license": "MIT",
+    "description": "A PHP generator for time-sortable 64-bit Snowflake IDs with Redis Cluster support.",
     "keywords": [
         "snowflake",
-        "identifier"
+        "snowflake algorithm",
+        "id generator",
+        "unique id",
+        "time-sortable id",
+        "redis",
+        "redis cluster"
     ],
+    "type": "library",
+    "license": "MIT",
     "config": {
         "optimize-autoloader": true,
         "sort-packages": true
