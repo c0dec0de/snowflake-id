@@ -43,7 +43,7 @@ return new Config()
         ],
         'native_function_invocation' => [
             'include' => ['@all'],
-            'exclude' => ['getmypid'],
+            'exclude' => ['getmypid', 'hrtime'],
         ],
         'no_superfluous_phpdoc_tags' => [
             'remove_inheritdoc' => true,

@@ -1,11 +1,9 @@
-<h1 align="center">c0dec0de/snowflake-id</h1>
+# ❄️ c0dec0de/snowflake-id
 
-<p align="center">
-    <strong>A PHP library for generating Snowflake IDs</strong>
-</p>
+Generate and decode Snowflake IDs in PHP. A Snowflake ID is a time-sortable 64-bit integer made up of a timestamp, a node identifier, and a sequence number. The sequence lets a node generate multiple IDs in the same millisecond.
 
 [![GitHub release](https://img.shields.io/github/v/release/c0dec0de/snowflake-id)](https://github.com/c0dec0de/snowflake-id/releases)
-![PHP](https://img.shields.io/badge/PHP-^8.4-blue)
+![PHP](https://img.shields.io/badge/PHP-64--bit-blue)
 [![Build](https://github.com/c0dec0de/snowflake-id/actions/workflows/ci.yml/badge.svg)](https://github.com/c0dec0de/snowflake-id/actions)
 ![Tested With PHPUnit](https://img.shields.io/badge/Tested_with-PHPUnit-blue)
 [![Coverage Status](https://coveralls.io/repos/github/c0dec0de/snowflake-id/badge.svg?branch=0.x)](https://coveralls.io/github/c0dec0de/snowflake-id?branch=0.x)
@@ -13,214 +11,104 @@
 ![Psalm Level 1](https://img.shields.io/badge/Psalm-Level%201-blueviolet?logo=php)
 ![License](https://img.shields.io/github/license/c0dec0de/snowflake-id)
 
-### 📦 Installation
+## Installation
 
-The recommended way to install the package is via [Composer](https://getcomposer.org):
+Requires a 64-bit build of PHP, version 8.4.28 or later in the 8.4 series, or version 8.5.13 or later.
 
 ```bash
 composer require c0dec0de/snowflake-id
 ```
 
-## ❄️ What is a Snowflake ID?
+## Quick start
 
-A **Snowflake ID** is a unique 64-bit integer used in distributed systems to generate sortable, collision-resistant identifiers without a central source. Originally developed by **Twitter**, the format has been adopted by platforms like **Discord**, **Instagram**, and **Mastodon**.
+Generate an ID with `Snowflake::int()`, or use `Snowflake::string()` when you need a decimal string. Each call generates a new ID.
 
-Each Snowflake originally consists of:
-
-- **41 bits** for a timestamp (in milliseconds since a custom epoch)
-- **10 bits** for a machine ID
-- **12 bits** for a sequence number (allowing multiple IDs per millisecond)
-  This structure ensures that IDs are **unique**, **time-sortable**, and can be generated at high throughput across distributed nodes.
-
-This library follows the original Snowflake structure closely but splits the 10 bits originally allocated for the machine ID into two parts, using the following layout:
-
-- **41 bits** for a timestamp (milliseconds since a custom epoch)
-- **5 bits** for a datacenter ID
-- **5 bits** for a worker (machine) ID
-- **12 bits** for a sequence number (allowing multiple IDs per millisecond)
-
-This split provides finer control over deployment in multi-datacenter environments.
-
-## Benefits of Snowflakes
-
-- Distributed-safe 64bit unique human-readable ID generation
-- Time sortable by design
-- 64-bit integer output: smaller index, faster joins compared to 128-bit alternatives such a UUIDs or ULIDs
-
-
-# **Usage**
-
-## 🧙 Let's play with Snowflakes
-
-You can start by generating your first Snowflake ID by running this code:
 ```php
 <?php
 
 declare(strict_types=1);
 
-require_once 'vendor/autoload.php';
-
+use C0dec0de\Snowflake\Helper;
 use C0dec0de\Snowflake\Snowflake;
 
-$snowflakeIDIntType = Snowflake::int();
+require __DIR__ . '/vendor/autoload.php';
 
-var_dump($snowflakeIDIntType); // e.g., int(195302773577621504)
+$id = Snowflake::int();
+$idAsString = Snowflake::string();
+$parts = Helper::disassembleSnowflakeId($id);
+
+var_dump($id, $idAsString, $parts['datetime']);
 ```
 
-Or use the method that generates and returns a Snowflake ID as a `string`
-```php
-<?php
+Calls without arguments reuse an in-memory store and automatically chosen node IDs within the current PHP execution.
 
-declare(strict_types=1);
+## Choosing a sequence store
 
-require_once 'vendor/autoload.php';
+| Where you generate IDs | What to use |
+| --- | --- |
+| One PHP execution, such as a CLI script | Use the default in-memory store. |
+| Long-lived workers, such as RoadRunner | Reuse one `InMemoryStore` per worker across requests. Assign a distinct `(datacenterId, workerId)` pair to each live worker. |
+| PHP-FPM or processes sharing a node pair | Use a shared `RedisStore`. Each PHP-FPM request starts with fresh in-memory state. |
 
-use C0dec0de\Snowflake\Snowflake;
+If a replacement worker reuses a node pair with an empty in-memory store, its first timestamp must be later than the last one issued for that pair.
 
-$snowflakeIDStringType = Snowflake::string();
+Use the same epoch and bit layout across all generators whose IDs will be used together. When generators share a node pair through Redis, point them at the same Redis deployment and database, with the same client-side key prefix if configured.
 
-var_dump($snowflakeIDStringType); // e.g., string(195302773577621504)
-```
+## Redis setup
 
-⚠️ **Best Practice**
+`RedisStore` accepts a configured phpredis client (`Redis` or `RedisCluster`) or a `Predis\Client` in standalone or cluster mode. Enable the `redis` extension to use phpredis, or run `composer require predis/predis` to use Predis.
 
-For production use, always **explicitly provide** the `datacenterId`, `workerId`, and `store` arguments when calling `Snowflake::int()` or `Snowflake::string()`.
-
-Providing these values ensures:
-- Predictable and unique ID generation
-- Safe operation across multiple machines and processes
-- Use of a production-grade store like `RedisStore` for concurrency safety
-
-By default, if you omit these arguments:
-- The library will assign random values for `datacenterId` and `workerId`
-- It will fall back to `InMemoryStore`, which is **not safe for concurrent or multi-process environments**
-
-✅ **Tip:** Calling these methods without arguments is perfectly fine for prototyping, testing, or learning the API — just avoid it in real-world deployments where uniqueness and reliability are critical.
-
-## ✅ Generating Globally Unique Snowflake IDs in Production
-
-To reliably generate collision-free Snowflake IDs across multiple processes, machines, and datacenters, follow these production-grade recommendations:
-
-- 🔧 **Assign a unique `datacenterId`** to each datacenter.
-- 🧩 **Assign a unique `workerId`** to each machine within the same datacenter.
-- 🛡️ **Use `RedisStore`** as the `store` argument to ensure safe operation in concurrent and multi-process environments (e.g., high request volume, parallel workers).
-- ⏱️ **Synchronize system clocks via NTP (Network Time Protocol)** on all machines to avoid clock drift, which can cause inconsistencies or ID collisions.
-
-✅ With this setup, your Snowflake ID generation is fully production-ready — scalable, reliable, and globally unique.
-### Setup Steps
-
-1. Configure your `workerId` and `datacenterId`. For example, assign a unique `workerId` to each machine within the same `datacenterId`.
-2. Instantiate `RedisStore`, passing in a properly configured Redis client (`phpredis` or `predis/predis`).
-
-This approach guarantees safe, scalable ID generation across distributed environments.
+This example uses phpredis with a local Redis server.
 
 ```php
 <?php
 
 declare(strict_types=1);
-
-require_once 'vendor/autoload.php';
 
 use C0dec0de\Snowflake\Sequence\Store\RedisStore;
-use C0dec0de\Snowflake\Sequence\Store\StoreInterface;
 use C0dec0de\Snowflake\Snowflake;
 
-/**
- * Instantiate and configure your preferred Redis client (phpredis or predis).
- */
+require __DIR__ . '/vendor/autoload.php';
+
 $client = new Redis();
-$client->connect(
-    host: 'keyval',
-    port: 6379,
-    timeout: 2.5,
-);
+$client->connect('127.0.0.1', 6379, 2.5);
+$store = new RedisStore($client);
 
-/**
- * Pass the Redis client instance to RedisStore.
- */
-$redisStore = new RedisStore($client);
-
-/**
- * Generate a Snowflake ID with:
- * 
- * @param StoreInterface|null $store        - Pass the configured RedisStore instance; if null, InMemoryStore is used.
- * @param int|null            $datacenterId - Unique datacenter ID (configure per datacenter).
- * @param int|null            $workerId     - Unique worker/machine ID within the datacenter.
- */
-$snowflakeIDIntType = Snowflake::int(
-    store: $redisStore,
+$id = Snowflake::int(
+    store: $store,
     datacenterId: 1,
     workerId: 1,
 );
-
-var_dump($snowflakeIDIntType); // e.g., int(195302773577621504)
 ```
 
-This is the gold standard configuration for using the library to generate Snowflake IDs, guaranteeing zero collisions out of the box without any additional setup.
+Each reservation attempt uses one atomic `EVAL` on a single key for the node pair.
 
-## Customization
+- For Redis Cluster, use a cluster-aware client and database 0.
+- If Redis uses ACLs, allow `EVAL`, `HMGET`, `HSET`, `HINCRBY`, `HGET`, and `EXISTS` on the reservation keys, plus any cluster discovery commands your client needs.
+- Keep reservation keys without expiration and protect them from eviction.
 
-This library is designed for flexibility and extensibility. You can provide your own implementations of several core components.
+A duplicate ID after Redis failover is very unlikely. It can happen if asynchronous replication leaves the promoted replica without a confirmed reservation and a later request reuses the same timestamp and node pair.
 
-### Sequence Stores
+## ID format and customization
 
-The library includes the following built-in sequence stores:
+`41 bits timestamp | 5 bits datacenter ID | 5 bits worker ID | 12 bits sequence`
 
-- **`InMemoryStore`** – ⚠️ **Not safe for concurrent use.** Stores sequence state in local process memory. May lead to ID collisions under high concurrency (in multi-process environments).
-- **`RedisStore`** – ✅ **Production-ready.** Stores sequence state in Redis. Safe for concurrent and multi-process usage. Supports both `phpredis` and `predis` clients.
+The timestamp counts milliseconds since `2024-01-01 00:00:00 UTC`. The default layout allows 4,096 IDs per millisecond for each node pair.
 
-To support other Redis clients or wrappers, you can implement your own adapter by extending the `RedisConnectionAdapterInterface`.
+To change field widths or the epoch, pass a configured `StdStructure` to the generator or implement `StructureInterface`. Use a fixed epoch and pass the same layout and epoch to `Helper::disassembleSnowflakeId()` when decoding.
 
+Both Snowflake and UUIDv7 sort by time. A Snowflake ID fits in a signed 64-bit integer (`BIGINT`). Snowflake generators need distinct node ID pairs or shared sequence state. UUIDv7 uses 128 bits and can be generated independently on each node. [UUIDv7 specification](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)
 
-Both `InMemoryStore` and `RedisStore` implements the `StoreInterface`. You can create your own custom stores by implementing this interface.
+## Upgrading
 
-### ID Structure
+Version 0.2.0 changes the Redis key format and the contracts for custom stores and generators. Read the [upgrade guide](CHANGELOG.md#breaking-changes-and-upgrade) before updating an existing deployment.
 
-The library comes with a standard Snowflake structure implementation:
-
-- **`StdStructure`** – Twitter-like Snowflake layout:
-  - 41 bits for timestamp
-  - 5 bits for datacenter ID
-  - 5 bits for worker ID
-  - 12 bits for sequence
-  - Custom epoch: **2024-01-01 00:00:00**
-
-`StdStructure` implements the `StructureInterface`. You can create your own custom structure by implementing this interface.
-
-### Sequence Generators
-
-Available sequence generation strategies:
-
-- **`StdSequenceGenerator`** – Default and recommended. Generates a sequence counter per tick, starting from 0 up to the max allowed by the structure (e.g., 4095 for 12-bit sequence capacity).
-- **`PidBasedSequenceGenerator`** – ⚠️ **Unsafe and experimental.** Generates sequence values based on the process ID (PID). Designed for fun and testing only. May cause collisions and should not be used in production.
-
-All sequence generators implement the `SequenceGeneratorInterface`, allowing you to define and plug in your own strategy if needed.
-
-- **`SequenceGeneratorInterface`** – Defines the strategy for generating the sequence number within the same tick(millisecond). You can implement custom logic based on your performance, concurrency, or reset requirements.
-
-- **`StoreInterface` (Sequence Store)** – Responsible for storing the last sequence number and the last tick(timestamp). This allows you to plug in different storage mechanisms (e.g., in-memory, Redis, file-based) depending on your environment.
-
-> ⚠️ **Note:**  
-> By default (if not explicitly configured), the library uses an `InMemoryStore` during the ID generation process.  
-> This store is **not thread-safe** and may lead to ID **collisions in multi-process or concurrent environments**,  
-> as tick-sequence data remains isolated within the current process's memory and is **not synchronized across processes**.
-
-For production use, consider configuring a persistent and thread-safe `RedisStore`.
-
-
-## Versioning
-
-This library follows [Semantic Versioning](https://semver.org/).
-
-See [CHANGELOG.md](CHANGELOG.md) for release history.
-
-## Contributing
-Pull requests are welcome. Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details and code style guidelines.
+[Release history](CHANGELOG.md)
 
 ## License
 
-MIT. See [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)
 
 ## Credits
 
-Inspired by Twitter(X)'s Snowflake algorithm.
+Inspired by Twitter's Snowflake algorithm.

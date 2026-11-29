@@ -5,29 +5,27 @@ declare(strict_types=1);
 namespace C0dec0de\Snowflake;
 
 use C0dec0de\Snowflake\Exception\DatacenterIdOverflowException;
-use C0dec0de\Snowflake\Exception\InvalidEpochException;
-use C0dec0de\Snowflake\Exception\MissingNodeConfigurationException;
-use C0dec0de\Snowflake\Exception\TimestampOverflowException;
 use C0dec0de\Snowflake\Exception\WorkerIdOverflowException;
 use C0dec0de\Snowflake\Sequence\SequenceGeneratorInterface;
+use C0dec0de\Snowflake\Sequence\SequenceRequest;
 use C0dec0de\Snowflake\Sequence\StdSequenceGenerator;
 use C0dec0de\Snowflake\Sequence\Store\InMemoryStore;
 use C0dec0de\Snowflake\Sequence\Store\StoreInterface;
 use C0dec0de\Snowflake\Structure\StdStructure;
 use C0dec0de\Snowflake\Structure\StructureInterface;
-use DateTimeImmutable;
-use DateTimeZone;
-use Throwable;
+use InvalidArgumentException;
+use UnexpectedValueException;
 
-final readonly class Snowflake
+final class Snowflake
 {
-    private function __construct(
-        private StructureInterface $structure,
-        private SequenceGeneratorInterface $generator,
-        private ClockInterface $clock,
-        private ?int $datacenterId = null,
-        private ?int $workerId = null,
-    ) {}
+    private static ?int $defaultDatacenterId = null;
+
+    private static ?int $defaultWorkerId = null;
+
+    private static ?InMemoryStore $defaultStore = null;
+
+    /** @codeCoverageIgnore The empty private constructor prevents instantiation. */
+    private function __construct() {}
 
     public static function int(
         ?StructureInterface $structure = null,
@@ -37,57 +35,60 @@ final readonly class Snowflake
         ?int $datacenterId = null,
         ?int $workerId = null,
     ): int {
-        if (!$structure instanceof StructureInterface) {
-            $structure = new StdStructure();
+        $structure ??= new StdStructure();
+        $timestampBits = $structure->timestampBits;
+        $datacenterBits = $structure->datacenterBits;
+        $workerBits = $structure->workerIdBits;
+        $sequenceBits = $structure->sequenceBits;
+        $widths = [$timestampBits, $datacenterBits, $workerBits, $sequenceBits];
+        if (\min($widths) < 0 || \array_sum($widths) > 63) {
+            throw new InvalidArgumentException('Snowflake field widths must be non-negative and use at most 63 bits in total.');
         }
 
-        if (!$clock instanceof ClockInterface) {
-            $clock = new Clock();
-        }
+        $maxDatacenter = -1 ^ (-1 << $datacenterBits);
+        $maxWorkerId = -1 ^ (-1 << $workerBits);
 
-        if (!$generator instanceof SequenceGeneratorInterface) {
-            $store = $store instanceof StoreInterface ? $store : new InMemoryStore($clock);
-            $generator = new StdSequenceGenerator(
-                sequenceBits: $structure->sequenceBits,
-                store: $store,
-                clock: $clock,
-            );
-        }
-
-        $maxDatacenter = -1 ^ (-1 << $structure->datacenterBits);
-        $maxWorkerId = -1 ^ (-1 << $structure->workerIdBits);
-
-        if ($datacenterId !== null && $datacenterId > $maxDatacenter) {
+        if ($datacenterId !== null && ($datacenterId < 0 || $datacenterId > $maxDatacenter)) {
             throw new DatacenterIdOverflowException(
                 maxDatacenterId: $maxDatacenter,
                 actualDatacenterId: $datacenterId,
             );
         }
 
-        if ($workerId !== null && $workerId > $maxWorkerId) {
+        if ($workerId !== null && ($workerId < 0 || $workerId > $maxWorkerId)) {
             throw new WorkerIdOverflowException(
                 maxWorkerId: $maxWorkerId,
                 actualWorkerId: $workerId,
             );
         }
 
-        if ($datacenterId === null) {
-            $datacenterId = \random_int(0, $maxDatacenter);
-        }
+        $datacenterId ??= (self::$defaultDatacenterId ??= \random_int(0, PHP_INT_MAX)) & $maxDatacenter;
+        $workerId ??= (self::$defaultWorkerId ??= \random_int(0, PHP_INT_MAX)) & $maxWorkerId;
 
-        if ($workerId === null) {
-            $workerId = \random_int(0, $maxWorkerId);
-        }
-
-        $snowflake = new self(
-            structure: $structure,
-            generator: $generator,
-            clock: $clock,
+        $request = new SequenceRequest(
             datacenterId: $datacenterId,
             workerId: $workerId,
+            epochMs: Epoch::milliseconds($structure->epochTime),
+            timestampBits: $timestampBits,
+            maxSequence: -1 ^ (-1 << $sequenceBits),
         );
 
-        return $snowflake->generate();
+        $generator ??= new StdSequenceGenerator($store ?? (self::$defaultStore ??= new InMemoryStore()));
+
+        $reservation = $generator->next($request, $clock ?? new Clock());
+        $elapsed = $request->elapsedMilliseconds($reservation->tick);
+        if ($reservation->sequence < 0 || $reservation->sequence > $request->maxSequence) {
+            throw new UnexpectedValueException(\sprintf('The sequence must be between 0 and %d.', $request->maxSequence));
+        }
+
+        $datacenterShift = $sequenceBits + $workerBits;
+        $timestampShift = $datacenterShift + $datacenterBits;
+
+        return
+            ($elapsed << $timestampShift)
+            | ($datacenterId << $datacenterShift)
+            | ($workerId << $sequenceBits)
+            | $reservation->sequence;
     }
 
     public static function string(
@@ -106,51 +107,5 @@ final readonly class Snowflake
             datacenterId: $datacenterId,
             workerId: $workerId,
         );
-    }
-
-    private function generate(): int
-    {
-        $currentTime = $this->clock->msTimestamp();
-
-        try {
-            $epochDateTime = new DateTimeImmutable($this->structure->epochTime, new DateTimeZone('UTC'));
-        } catch (Throwable) {
-            throw new InvalidEpochException(
-                \sprintf(
-                    'Invalid epoch format: %s',
-                    $this->structure->epochTime,
-                ),
-            );
-        }
-
-        $customEpoch = $epochDateTime->getTimestamp() * 1000;
-
-        $timeDiff = $currentTime - $customEpoch;
-
-        if ($timeDiff < 0) {
-            throw new InvalidEpochException('The epoch cannot start after current time');
-        }
-
-        $maxTimeDiff = -1 ^ (-1 << $this->structure->timestampBits);
-
-        if ($timeDiff > $maxTimeDiff) {
-            throw new TimestampOverflowException($this->structure->timestampBits);
-        }
-
-        $sequence = $this->generator->next($currentTime);
-
-        $workerShift = $this->structure->sequenceBits;
-        $datacenterShift = $workerShift + $this->structure->workerIdBits;
-        $timestampShift = $datacenterShift + $this->structure->datacenterBits;
-
-        if ($this->datacenterId === null || $this->workerId === null) {
-            throw new MissingNodeConfigurationException();
-        }
-
-        return
-            ($timeDiff << $timestampShift)
-            | ($this->datacenterId << $datacenterShift)
-            | ($this->workerId << $workerShift)
-            | $sequence;
     }
 }

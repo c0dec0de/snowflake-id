@@ -5,86 +5,36 @@ declare(strict_types=1);
 namespace C0dec0de\Snowflake\Test\Sequence\Store\Redis;
 
 use C0dec0de\Snowflake\Sequence\Store\Redis\PredisAdapter;
-use Exception;
-use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use Predis\Client as PredisClient;
-use stdClass;
+use Predis\Client;
+use Predis\Command\CommandInterface;
+use Predis\Connection\Cluster\RedisCluster;
 
 class PredisAdapterTest extends TestCase
 {
-    public function testConstructorThrowsExceptionIfClientIsInvalid(): void
+    public function testClusterRoutesTheScriptToTheSlotOfThePrefixedKey(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Expected Predis\Client');
-
-        new PredisAdapter(new stdClass());
-    }
-
-    public function testConstructorThrowsIfNotConnected(): void
-    {
-        $mock = $this->getMockBuilder(PredisClient::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['__call'])
+        $client = $this->getMockBuilder(Client::class)
+            ->setConstructorArgs([['tcp://127.0.0.1:1'], ['cluster' => 'redis', 'prefix' => 'app:']])
+            ->onlyMethods(['executeCommand'])
             ->getMock()
         ;
+        $connection = $client->getConnection();
+        self::assertInstanceOf(RedisCluster::class, $connection);
+        $strategy = $connection->getClusterStrategy();
+        $keySlot = $strategy->getSlot($client->createCommand('GET', ['node-key']));
 
-        $mock->expects(self::once())
-            ->method('__call')
-            ->with('ping', ['PONG'])
-            ->willThrowException(new Exception('Dummy exception'))
-        ;
+        $client->expects(self::once())->method('executeCommand')->willReturnCallback(
+            static function (CommandInterface $command) use ($strategy, $keySlot): array {
+                self::assertSame('EVAL', $command->getId());
+                self::assertSame(['script', 1, 'app:node-key', '10', '4095'], $command->getArguments());
+                self::assertNotNull($keySlot);
+                self::assertSame($keySlot, $strategy->getSlot($command));
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Predis client need to be connected');
+                return ['reserved', '7'];
+            },
+        );
 
-        new PredisAdapter($mock);
-    }
-
-    public function testIsConnected(): void
-    {
-        $mock = $this->getMockBuilder(PredisClient::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['__call'])
-            ->getMock()
-        ;
-
-        $mock->method('__call')
-            ->willReturnCallback(static function (string $method, array $args) {
-                return match ($method) {
-                    'ping' => 'PONG',
-                    default => throw new Exception('Unexpected value'),
-                };
-            })
-        ;
-
-        $adapter = new PredisAdapter($mock);
-
-        self::assertTrue($adapter->isConnected());
-    }
-
-    public function testSetAndGet(): void
-    {
-        $mock = $this->getMockBuilder(PredisClient::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['__call'])
-            ->getMock()
-        ;
-
-        $mock->method('__call')
-            ->willReturnCallback(static function (string $method, array $args) {
-                return match ($method) {
-                    'ping' => 'PONG',
-                    'set' => 'OK',
-                    'get' => '42',
-                    default => null,
-                };
-            })
-        ;
-
-        $adapter = new PredisAdapter($mock);
-
-        self::assertTrue($adapter->set(1, 42));
-        self::assertSame(42, $adapter->get(1));
+        self::assertSame(['reserved', '7'], new PredisAdapter($client)->eval('script', 'node-key', ['10', '4095']));
     }
 }

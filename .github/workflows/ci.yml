@@ -23,6 +23,7 @@ jobs:
         uses: "shivammathur/setup-php@v2"
         with:
           php-version: "latest"
+          extensions: redis
           coverage: "none"
 
       - name: "Install dependencies (Composer)"
@@ -45,6 +46,7 @@ jobs:
         uses: "shivammathur/setup-php@v2"
         with:
           php-version: "latest"
+          extensions: redis
           coverage: "none"
 
       - name: "Install dependencies (Composer)"
@@ -108,7 +110,12 @@ jobs:
         with:
           dependency-versions: "highest"
 
+      - name: "Start Redis and Redis Cluster for integration tests"
+        run: bash .github/scripts/start-redis.sh
+
       - name: "Run unit tests (PHPUnit with coverage report)"
+        env:
+          XDEBUG_MODE: coverage
         run: "composer dev:test:coverage:ci"
 
       - name: Upload coverage to Coveralls
@@ -157,6 +164,10 @@ jobs:
         uses: "ramsey/composer-install@v3"
         with:
           dependency-versions: "${{ matrix.dependency-versions }}"
+
+      - name: "Start Redis and Redis Cluster for integration tests"
+        if: matrix.operating-system == 'ubuntu-latest' && matrix.dependency-versions == 'locked'
+        run: bash .github/scripts/start-redis.sh
 
       - name: "Run unit tests (PHPUnit)"
         run: "composer dev:test:unit"

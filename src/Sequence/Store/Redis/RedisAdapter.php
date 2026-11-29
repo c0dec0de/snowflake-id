@@ -4,45 +4,15 @@ declare(strict_types=1);
 
 namespace C0dec0de\Snowflake\Sequence\Store\Redis;
 
-use C0dec0de\Snowflake\Sequence\Store\RedisStore;
-use InvalidArgumentException;
 use Redis;
+use RedisCluster;
 
-final class RedisAdapter implements RedisConnectionAdapterInterface
+final readonly class RedisAdapter implements RedisConnectionAdapterInterface
 {
-    private Redis $client;
+    public function __construct(private Redis|RedisCluster $client) {}
 
-    public function __construct(object $client)
+    public function eval(string $script, string $key, array $arguments): mixed
     {
-        if (!$client instanceof Redis) {
-            throw new InvalidArgumentException('Expected \Redis');
-        }
-
-        $this->client = $client;
-
-        if ($this->isConnected() === false) {
-            throw new InvalidArgumentException('Redis client need to be connected');
-        }
-    }
-
-    public function isConnected(): bool
-    {
-        return $this->client->isConnected();
-    }
-
-    public function set(int $key, int $value): bool
-    {
-        return $this->client->set(
-            key: (string) $key,
-            value: $value,
-            options: ['ex' => RedisStore::KEY_TTL],
-        );
-    }
-
-    public function get(int $key): int
-    {
-        $value = $this->client->get((string) $key);
-
-        return \is_numeric($value) ? (int) $value : 0;
+        return $this->client->eval($script, [$key, ...$arguments], 1);
     }
 }

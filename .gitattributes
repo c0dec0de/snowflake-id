@@ -19,5 +19,4 @@
 /tests/                     export-ignore
 /.php-cs-fixer.dist.php     export-ignore
 /check-requirements.php     export-ignore
-/LICENSE                    export-ignore
 /rector.php                 export-ignore

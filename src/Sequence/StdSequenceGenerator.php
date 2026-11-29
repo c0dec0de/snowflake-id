@@ -5,34 +5,78 @@ declare(strict_types=1);
 namespace C0dec0de\Snowflake\Sequence;
 
 use C0dec0de\Snowflake\ClockInterface;
+use C0dec0de\Snowflake\Exception\ClockMovedBackwardsException;
+use C0dec0de\Snowflake\Exception\SequenceWaitTimeoutException;
 use C0dec0de\Snowflake\Sequence\Store\StoreInterface;
+use RuntimeException;
 
-final class StdSequenceGenerator extends AbstractSequenceGenerator implements SequenceGeneratorInterface
+final readonly class StdSequenceGenerator implements SequenceGeneratorInterface
 {
-    public function __construct(int $sequenceBits, StoreInterface $store, private ClockInterface $clock)
-    {
-        $sequenceLength = -1 ^ (-1 << $sequenceBits);
+    private const int WAIT_TIMEOUT_NS = 100_000_000;
 
-        parent::__construct(
-            store: $store,
-            length: $sequenceLength,
-        );
+    public function __construct(private StoreInterface $store) {}
+
+    public function next(SequenceRequest $request, ClockInterface $clock): SequenceReservation
+    {
+        $tick = $clock->msTimestamp();
+        $waitStartedAt = null;
+        $retriedStaleTick = false;
+
+        while (true) {
+            $request->elapsedMilliseconds($tick);
+
+            try {
+                $sequence = $this->store->tryReserve($request->datacenterId, $request->workerId, $tick, $request->maxSequence);
+            } catch (ClockMovedBackwardsException $exception) {
+                if ($retriedStaleTick) {
+                    throw $exception;
+                }
+
+                $retriedStaleTick = true;
+                $freshTick = $clock->msTimestamp();
+                if ($freshTick <= $tick) {
+                    throw $exception;
+                }
+
+                $tick = $freshTick;
+
+                continue;
+            }
+
+            if ($sequence !== null) {
+                return new SequenceReservation($tick, $sequence);
+            }
+
+            $waitStartedAt ??= $this->monotonicTime();
+            $tick = $this->waitForNextTick($clock, $tick, $waitStartedAt);
+        }
     }
 
-    public function next(int $tick): int
+    private function waitForNextTick(ClockInterface $clock, int $tick, int $waitStartedAt): int
     {
-        $sequence = $this->store->get($tick);
-        while ($sequence > $this->length) {
+        do {
+            if ($this->monotonicTime() - $waitStartedAt >= self::WAIT_TIMEOUT_NS) {
+                throw new SequenceWaitTimeoutException();
+            }
+
             \usleep(1);
-            $tick = $this->clock->msTimestamp();
-            $sequence = $this->store->get($tick);
+            $nextTick = $clock->msTimestamp();
+
+            if ($nextTick < $tick) {
+                throw new ClockMovedBackwardsException($tick, $nextTick);
+            }
+        } while ($nextTick === $tick);
+
+        return $nextTick;
+    }
+
+    private function monotonicTime(): int
+    {
+        $time = hrtime(true);
+        if (!\is_int($time)) {
+            throw new RuntimeException('Cannot read the monotonic clock.');
         }
 
-        $this->store->set(
-            tick: $tick,
-            value: ($sequence + 1),
-        );
-
-        return $sequence;
+        return $time;
     }
 }

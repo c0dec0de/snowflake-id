@@ -4,63 +4,40 @@ declare(strict_types=1);
 
 namespace C0dec0de\Snowflake\Sequence\Store;
 
-use C0dec0de\Snowflake\ClockInterface;
+use C0dec0de\Snowflake\Exception\ClockMovedBackwardsException;
+use InvalidArgumentException;
 
 final class InMemoryStore implements StoreInterface
 {
-    private const int TWO_SECONDS_IN_MS = 2000;
+    /** @var array<string, array{tick: int, sequence: int}> */
+    private array $states = [];
 
-    private int $callCounter = 0;
-
-    /** @var array<int, int> */
-    private array $sequences = [];
-
-    public function __construct(private ClockInterface $clock) {}
-
-    public function get(int $tick): int
+    public function tryReserve(int $datacenterId, int $workerId, int $tick, int $maxSequence): ?int
     {
-        $this->clearOutdatedSequences();
-
-        return $this->sequences[$tick] ?? 0;
-    }
-
-    public function set(int $tick, ?int $value = null): void
-    {
-        $currentSequence = $this->sequences[$tick] ?? null;
-
-        if ($currentSequence === null && $value !== null) {
-            $this->sequences[$tick] = $value;
+        if ($datacenterId < 0 || $workerId < 0 || $maxSequence < 0) {
+            throw new InvalidArgumentException('Node IDs and the maximum sequence must be non-negative.');
         }
 
-        if ($currentSequence !== null && $value !== null) {
-            $this->sequences[$tick] = $value;
-        }
+        $key = $datacenterId . ':' . $workerId;
+        $state = $this->states[$key] ?? null;
+        $sequence = 0;
 
-        if ($currentSequence === null && $value === null) {
-            $this->sequences[$tick] = 0;
-        }
+        if ($state !== null) {
+            if ($tick < $state['tick']) {
+                throw new ClockMovedBackwardsException($state['tick'], $tick);
+            }
 
-        if ($currentSequence !== null && $value === null) {
-            $this->sequences[$tick] = ++$currentSequence;
-        }
+            if ($tick === $state['tick']) {
+                if ($state['sequence'] >= $maxSequence) {
+                    return null;
+                }
 
-        $this->clearOutdatedSequences();
-    }
-
-    private function clearOutdatedSequences(): void
-    {
-        ++$this->callCounter;
-        if ($this->callCounter < 20) {
-            return;
-        }
-
-        $currentMs = $this->clock->msTimestamp();
-        foreach (\array_keys($this->sequences) as $msTimestamp) {
-            if (($currentMs - $msTimestamp) >= self::TWO_SECONDS_IN_MS) {
-                unset($this->sequences[$msTimestamp]);
+                $sequence = $state['sequence'] + 1;
             }
         }
 
-        $this->callCounter = 0;
+        $this->states[$key] = ['tick' => $tick, 'sequence' => $sequence];
+
+        return $sequence;
     }
 }

@@ -7,6 +7,7 @@
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
     findUnusedBaselineEntry="true"
     findUnusedCode="true"
+    markAllNonInternalCodeAsApi="true"
     cacheDirectory="./build/cache/psalm"
     ensureOverrideAttribute="false"
 >
@@ -14,43 +15,24 @@
         <directory name="src" />
         <ignoreFiles>
             <directory name="vendor" />
-            <file name="src/Structure/StructureInterface.php" />
         </ignoreFiles>
     </projectFiles>
 
+    <enableExtensions>
+        <extension name="redis" />
+    </enableExtensions>
+
     <issueHandlers>
-        <PossiblyUnusedProperty>
+        <!-- The private constructor prevents instantiation of the static facade. -->
+        <UnusedConstructor>
             <errorLevel type="suppress">
-                <file name="src/Structure/StdStructure.php"/>
+                <referencedMethod name="C0dec0de\Snowflake\Snowflake::__construct" />
             </errorLevel>
-        </PossiblyUnusedProperty>
-        <PossiblyUnusedMethod>
-            <errorLevel type="suppress">
-                <file name="src/Snowflake.php"/>
-                <file name="src/Sequence/Store/RedisStore.php"/>
-            </errorLevel>
-        </PossiblyUnusedMethod>
-        <NoInterfaceProperties>
-            <errorLevel type="suppress">
-                <file name="src/Snowflake.php"/>
-                <file name="src/Helper.php"/>
-            </errorLevel>
-        </NoInterfaceProperties>
-        <UnusedClass>
-            <errorLevel type="suppress">
-                <file name="src/Sequence/PidBasedRandomSequenceGenerator.php"/>
-                <file name="src/Helper.php"/>
-            </errorLevel>
-        </UnusedClass>
+        </UnusedConstructor>
         <InvalidOperand>
             <errorLevel type="suppress">
                 <file name="src/Clock.php"/>
             </errorLevel>
         </InvalidOperand>
-        <PossiblyUnusedReturnValue>
-            <errorLevel type="suppress">
-                <file name="src/Sequence/Store/Redis/RedisConnectionAdapterInterface.php"/>
-            </errorLevel>
-        </PossiblyUnusedReturnValue>
     </issueHandlers>
 </psalm>
