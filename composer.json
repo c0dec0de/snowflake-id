@@ -12,19 +12,19 @@
         "sort-packages": true
     },
     "require": {
-        "php-64bit": ">=8.4"
+        "php-64bit": "~8.4.28 || >=8.5.13"
     },
     "require-dev": {
-        "phpstan/phpstan": "2.1.x-dev",
-        "phpunit/phpunit": "12.3.x-dev",
-        "vimeo/psalm": "^7.0@dev",
-        "rector/rector": "dev-main",
-        "friendsofphp/php-cs-fixer": "dev-master",
-        "predis/predis": "dev-main",
-        "mockery/mockery": "2.0.x-dev",
-        "php-mock/php-mock-phpunit": "dev-master",
-        "phpbench/phpbench": "84.x-dev",
-        "ext-redis": "*"
+        "ext-redis": "*",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "mockery/mockery": "^1.6",
+        "php-mock/php-mock-phpunit": "^2.16",
+        "phpbench/phpbench": "^1.7",
+        "phpstan/phpstan": "^2.3",
+        "phpunit/phpunit": "^13.4",
+        "predis/predis": "^3.8",
+        "rector/rector": "^2.9",
+        "vimeo/psalm": "^7.22"
     },
     "autoload": {
         "psr-4": {
@@ -37,7 +37,7 @@
             "C0dec0de\\Snowflake\\Test\\": "tests/"
         }
     },
-    "minimum-stability": "dev",
+    "minimum-stability": "stable",
     "prefer-stable": true,
     "scripts": {
         "dev:analyze": [

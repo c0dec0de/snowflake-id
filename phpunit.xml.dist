@@ -2,7 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="./vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="./tests/bootstrap.php"
-         cacheResult="true"
+         recordTestRunHistory="true"
          cacheDirectory="./build/cache/phpunit/"
          colors="true"
          displayDetailsOnTestsThatTriggerDeprecations="false"

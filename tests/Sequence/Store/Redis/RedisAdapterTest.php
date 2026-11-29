@@ -5,77 +5,33 @@ declare(strict_types=1);
 namespace C0dec0de\Snowflake\Test\Sequence\Store\Redis;
 
 use C0dec0de\Snowflake\Sequence\Store\Redis\RedisAdapter;
-use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Redis;
-use stdClass;
+use RedisCluster;
 
+#[RequiresPhpExtension('redis')]
 class RedisAdapterTest extends TestCase
 {
-    public function testConstructorThrowsExceptionIfClientIsInvalid(): void
+    public function testExecutesAOneKeyScriptWithPhpRedis(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Expected \Redis');
+        $client = $this->createMock(Redis::class);
+        $client->expects(self::once())->method('eval')
+            ->with('script', ['node-key', '10', '4095'], 1)
+            ->willReturn(['reserved', '7'])
+        ;
 
-        new RedisAdapter(new stdClass());
+        self::assertSame(['reserved', '7'], new RedisAdapter($client)->eval('script', 'node-key', ['10', '4095']));
     }
 
-    public function testConstructorThrowsIfNotConnected(): void
+    public function testExecutesAOneKeyScriptWithPhpRedisCluster(): void
     {
-        $mock = $this->getMockBuilder(Redis::class)
-            ->onlyMethods(['isConnected'])
-            ->getMock()
+        $client = $this->createMock(RedisCluster::class);
+        $client->expects(self::once())->method('eval')
+            ->with('script', ['node-key', '10', '4095'], 1)
+            ->willReturn(['reserved', '7'])
         ;
 
-        $mock->expects(self::once())
-            ->method('isConnected')
-            ->willReturn(false)
-        ;
-
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Redis client need to be connected');
-
-        new RedisAdapter($mock);
-    }
-
-    public function testIsConnected(): void
-    {
-        $mock = $this->getMockBuilder(Redis::class)
-            ->onlyMethods(['isConnected'])
-            ->getMock()
-        ;
-
-        $mock->expects(self::atLeastOnce())
-            ->method('isConnected')
-            ->willReturn(true)
-        ;
-
-        $adapter = new RedisAdapter($mock);
-        self::assertTrue($adapter->isConnected());
-    }
-
-    public function testSetAndGet(): void
-    {
-        $mock = $this->getMockBuilder(Redis::class)
-            ->onlyMethods(['isConnected', 'set', 'get'])
-            ->getMock()
-        ;
-
-        $mock->method('isConnected')
-            ->willReturn(true)
-        ;
-
-        $mock->method('set')
-            ->willReturn(true)
-        ;
-
-        $mock->method('get')
-            ->willReturn('42')
-        ;
-
-        $adapter = new RedisAdapter($mock);
-
-        self::assertTrue($adapter->set(1, 42));
-        self::assertSame(42, $adapter->get(1));
+        self::assertSame(['reserved', '7'], new RedisAdapter($client)->eval('script', 'node-key', ['10', '4095']));
     }
 }

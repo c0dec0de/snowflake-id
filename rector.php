@@ -3,12 +3,8 @@
 declare(strict_types=1);
 
 use Rector\CodingStyle\Rector\ClassConst\RemoveFinalFromConstRector;
-use Rector\CodingStyle\Rector\Encapsed\EncapsedStringsToSprintfRector;
 use Rector\Config\RectorConfig;
-use Rector\Naming\Rector\Assign\RenameVariableToMatchMethodCallReturnTypeRector;
-use Rector\Naming\Rector\Class_\RenamePropertyToMatchTypeRector;
-use Rector\Naming\Rector\ClassMethod\RenameParamToMatchTypeRector;
-use Rector\Naming\Rector\ClassMethod\RenameVariableToMatchNewTypeRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\AddSeeTestAnnotationRector;
 use Rector\Set\ValueObject\SetList;
 
 return RectorConfig::configure()
@@ -24,13 +20,10 @@ return RectorConfig::configure()
     ->withComposerBased(
         doctrine: true,
     )
+    ->withPhpSets(php84: true)
     ->withSets([
         SetList::CODING_STYLE,
         SetList::PRIVATIZATION,
-        SetList::EARLY_RETURN,
-        SetList::PHP_84,
-        SetList::NAMING,
-        SetList::INSTANCEOF,
         SetList::RECTOR_PRESET,
     ])
     ->withImportNames(
@@ -39,11 +32,7 @@ return RectorConfig::configure()
         removeUnusedImports: true,
     )
     ->withSkip([
-        EncapsedStringsToSprintfRector::class,
+        AddSeeTestAnnotationRector::class,
         RemoveFinalFromConstRector::class,
-        RenameParamToMatchTypeRector::class,
-        RenamePropertyToMatchTypeRector::class,
-        RenameVariableToMatchMethodCallReturnTypeRector::class,
-        RenameVariableToMatchNewTypeRector::class,
     ])
 ;
